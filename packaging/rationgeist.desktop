@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Rationgeist
+Comment=Codex weekly allowance and reset timer
+Exec=rationgeist
+Icon=rationgeist
+Categories=Utility;
+Terminal=false
+StartupWMClass=rationgeist
+X-AppImage-Integrate=false

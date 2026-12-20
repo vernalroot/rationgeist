@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weekly gauge · palette and motion study</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#384455);font:13px var(--font-sans,system-ui)}
+main{margin:auto;max-width:880px;container-type:inline-size}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button{padding:0;background:none;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible,#dial:focus-visible{outline:2px solid var(--ring,#638cf0);outline-offset:2px}
+[hidden]{display:none!important}
+/* The glass, reflections and wallpaper share a hue. The warning states only change the instrument. */
+[data-skin="nightshade"]{
+ --glass:22,5,31;--iron:#13071f;--face:#270e36;--silk:#72219c;--beam:#d79aff;--thread:#eb5bc5;--tint:#ddb3ff;
+ --high:#e2caff;--mid:#903bff;--low:#fa73ff;--ink:#f0ddff
+}
+[data-skin="moonstone"]{
+ --glass:14,17,26;--iron:#05070c;--face:#1b2230;--silk:#657391;--beam:#e3eafe;--thread:#acbdfb;--tint:#d5e2ff;
+ --high:#f9fcff;--mid:#b1c8ff;--low:#fff;--ink:#f2f5ff
+}
+[data-skin="absinthe"]{
+ --glass:1,27,13;--iron:#001509;--face:#042a18;--silk:#116929;--beam:#5dff7a;--thread:#b5ff47;--tint:#baf6a4;
+ --high:#faff54;--mid:#91ff00;--low:#02ff8a;--ink:#e5ffdd
+}
+[data-skin="glacier"]{
+ --glass:4,30,53;--iron:#05172c;--face:#0c364f;--silk:#09768c;--beam:#49e8ef;--thread:#ba9eff;--tint:#abe4ff;
+ --high:#a7efff;--mid:#39e1ff;--low:#48ffae;--ink:#dbf4ff
+}
+#palettes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 13px}
+.swatch{position:relative;overflow:hidden;border-radius:var(--radius,14px);background:var(--iron);color:var(--ink);isolation:isolate;transition:box-shadow .15s}
+.swatch img{width:100%;display:block;aspect-ratio:1}
+.swatch .name{display:flex;justify-content:center;align-items:center;padding:0 6px 10px;gap:6px;background:linear-gradient(transparent,var(--iron));font-size:13px;font-weight:520}
+.swatch:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff1f;pointer-events:none}
+.swatch:hover:after{box-shadow:inset 0 0 0 1px var(--tint)}
+.swatch[aria-pressed=true]:after{box-shadow:inset 0 0 0 2px var(--beam)}
+.swatch[aria-pressed=true] .name:before{content:"";display:block;transform:translateY(-1px) rotate(45deg);width:4px;height:8px;border:solid var(--beam);border-width:0 1.8px 1.8px 0}
+#desktop{position:relative;isolation:isolate;border-radius:var(--radius,18px);overflow:hidden;height:352px;padding:16px;
+ display:flex;justify-content:center;align-items:center;gap:19px;color:var(--ink);
+ background:radial-gradient(ellipse at 52% 15%,var(--face),transparent 61%),radial-gradient(ellipse at 80% 90%,var(--face),transparent 60%),var(--iron)}
+#wall{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#tile{--opacity:.7;--glare:var(--mid);--shine:var(--high);--tail:var(--low);--rim:var(--tint);
+ position:relative;flex:none;display:grid;grid-template-rows:134px 32px;justify-items:center;width:168px;height:188px;border-radius:31px;padding:9px 0 11px;user-select:none;
+ background:radial-gradient(ellipse 75% 30% at 9% 1%,#ffffff26,transparent),linear-gradient(135deg,#ffffff09,transparent 32%,#00000012 72%,#ffffff08),rgba(var(--glass),var(--opacity));
+ backdrop-filter:blur(12px) saturate(134%);
+ box-shadow:0 15px 29px #0008,inset 1px 1px 1.5px #ffffff75,inset -1px -1px 1.5px color-mix(in srgb,var(--rim) 43%,transparent),inset 0 0 8px color-mix(in srgb,var(--rim) 22%,transparent),0 0 1px #080813}
+#tile:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;padding:1.2px;
+ background:linear-gradient(146deg,transparent 1%,white 10%,color-mix(in srgb,var(--rim) 65%,transparent) 23%,#ffffff15 61%,color-mix(in srgb,var(--rim) 75%,transparent) 84%,#ffffff20);
+ mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude}
+#dial{width:134px;height:134px;position:relative;display:grid;place-items:center;text-align:center;cursor:help;border-radius:50%;
+ color:white;font:normal 14px Inter,"Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#meter{position:absolute;inset:0;width:100%;overflow:visible}
+#track{stroke:var(--rim);stroke-opacity:.21;fill:#00000019}
+#ticks{stroke:var(--ink);stroke-opacity:.86}
+.arc{fill:none;stroke:url(#lit);stroke-linecap:round;stroke-dasharray:68 100}
+#bloom{filter:blur(3.5px);opacity:.78}
+#tip{fill:#fbfdff;filter:drop-shadow(0 0 2px white)}
+#readout{position:relative;padding-top:5px}
+#value{font-size:42px;font-weight:520;letter-spacing:-1.8px;line-height:1.03;text-shadow:0 1px 7px color-mix(in srgb,var(--glare) 40%,transparent)}
+#value small{font-size:25px;letter-spacing:-1px;margin-left:2px}
+#reset{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;line-height:19px;color:var(--ink);letter-spacing:.1px}
+/* Only light moves. The arc length and the numerals stay fixed. */
+#tile[data-level="amber"]{--glare:#ff8a11;--shine:#ffc251;--tail:#ff6f0b;--beat:4.4s;--halo:.13}
+#tile[data-level="ember"]{--glare:#ff462d;--shine:#ff7750;--tail:#ff280e;--beat:2.3s;--halo:.27}
+#tile[data-level="crimson"]{--glare:#ff0035;--shine:#ff1344;--tail:#dd002a;--beat:1.7s;--halo:.48}
+#tile[data-level="crimson"] #value{color:#fff1f2;text-shadow:0 0 13px #ff002da8}
+#halo{display:none;position:absolute;inset:5px;pointer-events:none;border-radius:50%;opacity:var(--halo);box-shadow:inset 0 0 18px var(--glare),0 0 13px var(--glare)}
+#tile:is([data-level="amber"],[data-level="ember"],[data-level="crimson"]) #halo{display:block;animation:breathe var(--beat) ease-in-out infinite}
+#tile:is([data-level="amber"],[data-level="ember"],[data-level="crimson"]) #bloom{animation:glow var(--beat) ease-in-out infinite}
+#tile[data-level="crimson"] #halo{animation-name:heartbeat}
+#tile[data-level="crimson"] #track,#tile[data-level="ember"] #track{stroke:var(--glare);stroke-opacity:.23}
+#tile[data-level="crimson"] #tip{fill:#ffccd2;filter:drop-shadow(0 0 4px #ff0028)}
+@keyframes glow{0%,100%{opacity:.48;stroke-width:10}50%{opacity:1;stroke-width:15}}
+@keyframes breathe{0%,100%{opacity:calc(var(--halo) * .18)}50%{opacity:var(--halo)}}
+@keyframes heartbeat{0%,50%,100%{opacity:.13}12%{opacity:.53}24%{opacity:.21}35%{opacity:.42}}
+#tile[data-level="empty"]{--rim:#a1a7bd;--ink:#b8becd;--glass:18,20,30;filter:saturate(.24);backdrop-filter:blur(15px) saturate(25%)}
+#tile[data-level="empty"] #litArc{display:none}
+#tile.resting{animation:cool 1.15s ease-out both}
+#tile.resting #track{animation:afterglow 1.05s ease-out both}
+#tile.resting #readout{animation:settle .82s ease-out both}
+@keyframes cool{from{filter:saturate(1)}to{filter:saturate(.24)}}
+@keyframes afterglow{
+ from{stroke:#ff2346;stroke-opacity:.42;filter:drop-shadow(0 0 5px #ff004c)}
+ to{stroke:var(--rim);stroke-opacity:.105;filter:drop-shadow(0 0 0 transparent)}
+}
+@keyframes settle{from{opacity:.45;transform:translateY(-2px)}to{opacity:1;transform:translateY(0)}}
+#tile[data-level="empty"] #track{stroke-opacity:.105}
+#tile[data-level="empty"] #ticks{stroke-opacity:.41}
+#tile[data-level="empty"] #readout{display:flex;flex-direction:column-reverse;padding:0;gap:4px}
+#tile[data-level="empty"] #value{font-size:27px;letter-spacing:-.8px;color:#d2d6df;text-shadow:none}
+#tile[data-level="empty"] #reset{font-size:11px;color:#acb3c2;letter-spacing:.4px}
+.actions{display:flex;gap:9px;align-self:end}
+.actions button{display:grid;place-items:center;width:36px;height:32px;color:var(--ink);border-radius:10px}
+.actions button:hover,#settings button:hover{background:#ffffff1f;color:white}
+.actions button[aria-pressed=true],.actions button[aria-expanded=true]{color:var(--high);background:#ffffff15}
+.actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#pin[aria-pressed=true] svg{fill:color-mix(in srgb,var(--low) 35%,transparent)}
+#refresh.spin svg{animation:turn .65s ease-in-out}
+@keyframes turn{to{transform:rotate(360deg)}}
+#settings,#pace,#open{background:color-mix(in srgb,var(--iron) 92%,transparent);backdrop-filter:blur(16px);box-shadow:0 10px 28px #0008,inset 0 0 0 1px color-mix(in srgb,var(--tint) 29%,transparent)}
+#pace{display:none;position:absolute;left:calc(100% + 12px);top:34px;width:202px;padding:13px 14px;border-radius:15px;z-index:2;font-size:12px;text-align:left;line-height:1.5;pointer-events:none;font-variant-numeric:tabular-nums}
+#pace strong{color:white;font-size:13px;font-weight:600}
+#pace span{display:block;margin-top:3px}
+#pace small{display:block;font-size:11px;opacity:.78;margin-top:5px}
+#desktop:not(.configuring) #tile.show-pace #pace{display:block}
+#settings{width:263px;max-width:100%;padding:16px;display:grid;gap:11px;border-radius:21px;font-size:13px}
+#settings header,#settings label,#settings footer{display:flex;align-items:center;justify-content:space-between}
+#settings header{font-size:15px;font-weight:600;color:#fff}
+#settings button{padding:4px 8px;border-radius:8px;font-size:12px;color:var(--tint)}
+#settings select,#thresholds input{color-scheme:dark;border:1px solid #ced7ee35;border-radius:7px;color:white;background:var(--face);padding:4px 5px;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--low)}
+#thresholds{display:flex;gap:5px;align-items:center;margin-top:7px}
+#thresholds input{min-width:0;width:40px;text-align:center;cursor:text;appearance:textfield}
+#thresholds input::-webkit-inner-spin-button{appearance:none}
+#thresholds span{font-size:12px;margin-left:3px}
+#settings footer{font-size:11px;border-top:1px solid #ffffff22;padding-top:9px}
+#settings #quit{color:#ffbdba}
+#open{padding:9px 15px;border-radius:12px}
+#controls{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-size:12px}
+#controls button{border-radius:9px;border:1px solid var(--border,#64748b66);font-variant-numeric:tabular-nums;padding:6px 12px;line-height:16px;display:flex;align-items:center;justify-content:center;gap:6px}
+#controls button:hover{border-color:var(--foreground,#8a949f)}
+#controls button[aria-pressed=true]{background:var(--badge,var(--face));border-color:var(--mark,var(--beam));color:white}
+#controls button[data-p]:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mark,var(--mid))}
+[data-p="25"]{--mark:#ff9b34;--badge:#592b09}
+[data-p="10"]{--mark:#ff5a39;--badge:#651c11}
+[data-p="5"]{--mark:#ff1649;--badge:#5d0721}
+[data-p="0"]{--mark:#939ba9;--badge:#282b32}
+#controls #play{border:1px solid transparent;padding:6px 4px;min-width:58px;font-weight:550}
+#controls #play:hover{background:var(--secondary,#80808016)}
+#play svg{width:12px;height:12px}
+#play .pause,#play[aria-pressed=true] .play{display:none}
+#play[aria-pressed=true] .pause{display:block}
+#message{display:block;min-height:22px;line-height:18px;margin-top:8px;text-align:center;font-size:12px;color:var(--muted-foreground,#5d7086)}
+@container(max-width:625px){
+ #pace{left:50%;top:-68px;transform:translateX(-50%);width:252px;line-height:1.25;text-align:center;padding:9px 12px}
+ #pace small{display:none}
+ #controls button{padding:6px 8px}
+ #message{min-height:38px}
+}
+@container(max-width:510px){
+ #desktop.configuring #tile{display:none}
+ #palettes{gap:7px;grid-template-columns:repeat(2,1fr)}
+ #palettes .swatch{display:flex;align-items:center;justify-content:start;gap:2px}
+ .swatch img{width:44%}
+ .swatch .name{font-size:12px;padding:0;gap:4px;background:none}
+ #controls{display:grid;grid-template-columns:repeat(4,1fr)}
+ #controls button{padding:6px 2px}
+}
+@container(max-width:335px){
+ #palettes .swatch{flex-direction:column;gap:0}
+ .swatch img{width:66%}
+ .swatch .name{padding-bottom:6px}
+ #controls button{font-size:11px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){#desktop *{animation:none!important;transition:none!important}}
+</style>
+<main data-skin="nightshade">
+<nav id="palettes" aria-label="Select a color palette">
+ <button class="swatch" data-skin="nightshade" aria-pressed="true"><img src="nightshade.png" alt=""><span class="name">Nightshade</span></button>
+ <button class="swatch" data-skin="moonstone" aria-pressed="false"><img src="moonstone.png" alt=""><span class="name">Moonstone</span></button>
+ <button class="swatch" data-skin="absinthe" aria-pressed="false"><img src="absinthe.png" alt=""><span class="name">Absinthe</span></button>
+ <button class="swatch" data-skin="glacier" aria-pressed="false"><img src="weekly-gauge.png" alt=""><span class="name">Glacier</span></button>
+</nav>
+<section id="desktop" aria-label="Simulated desktop">
+<svg id="wall" viewBox="0 0 720 352" preserveAspectRatio="xMidYMid slice" role="presentation">
+<defs>
+ <linearGradient id="aqua" x1="0" y1="0" x2="1" y2=".2">
+   <stop stop-color="var(--silk)" stop-opacity=".2"/><stop offset=".28" stop-color="var(--beam)"/><stop offset=".52" stop-color="var(--silk)"/><stop offset=".84" stop-color="var(--beam)" stop-opacity=".45"/><stop offset="1" stop-color="var(--beam)" stop-opacity=".1"/>
+ </linearGradient>
+ <linearGradient id="iris" x2="1" y2="0">
+  <stop stop-color="var(--silk)" stop-opacity="0"/><stop offset=".38" stop-color="var(--silk)"/><stop offset=".75" stop-color="var(--thread)"/><stop offset="1" stop-color="var(--silk)" stop-opacity=".05"/>
+ </linearGradient>
+ <filter id="fog" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="veil" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3"/></filter>
+ <filter id="silk" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter>
+ <path id="wave" d="M-50 268C174 296 269 139 365 90S489 -46 544 -66"/>
+ <path id="low" d="M-35 405C174 397 286 195 517 238S716 177 762 141"/>
+ <path id="shine" d="M76 403C267 191 448 259 724 -29"/>
+</defs>
+<g fill="none">
+ <g filter="url(#fog)"><use href="#wave" stroke="url(#aqua)" stroke-width="54" opacity=".6"/><use href="#shine" stroke="url(#iris)" stroke-width="40" opacity=".65"/><use href="#low" stroke="url(#aqua)" transform="translate(0 17)" stroke-width="43" opacity=".47"/></g>
+ <g filter="url(#veil)"><use href="#wave" stroke="url(#aqua)" stroke-width="7" opacity=".72"/><use href="#wave" transform="translate(-26 29)" stroke="url(#aqua)" stroke-width="3" opacity=".7"/><use href="#shine" stroke="url(#iris)" stroke-width="9" opacity=".57"/><use href="#low" stroke="url(#aqua)" stroke-width="6" opacity=".55"/></g>
+ <g filter="url(#silk)"><use href="#low" stroke="url(#aqua)" stroke-width="2.5" opacity=".75"/><use href="#wave" stroke="url(#aqua)" stroke-width="2" opacity=".72"/><use href="#shine" stroke="url(#iris)" stroke-width="2.5" opacity=".77"/></g>
+</g></svg>
+<div id="tile">
+<div id="dial" tabindex="0" role="button" aria-label="Show weekly pace" aria-expanded="false" aria-describedby="pace">
+ <div id="halo"></div>
+ <svg id="meter" viewBox="0 0 134 134" aria-hidden="true">
+ <defs><linearGradient id="lit" gradientUnits="userSpaceOnUse" x1="8" y1="67" x2="126" y2="67">
+ <stop stop-color="var(--tail)"/><stop offset=".59" stop-color="var(--glare)"/><stop offset="1" stop-color="var(--shine)"/>
+ </linearGradient></defs>
+ <circle id="track" cx="67" cy="67" r="59" stroke-width="7"/>
+ <g id="ticks" stroke-width=".9" stroke-linecap="round"></g>
+ <g id="litArc" transform="rotate(-90 67 67)">
+ <circle id="bloom" class="arc" cx="67" cy="67" r="59" pathLength="100" stroke-width="10"/>
+ <circle class="arc" cx="67" cy="67" r="59" pathLength="100" stroke-width="7"/>
+ <circle class="arc" cx="67" cy="67" r="61.6" pathLength="100" style="stroke:white;opacity:.68" stroke-width=".7"/>
+ <circle class="arc" cx="67" cy="67" r="56.6" pathLength="100" style="stroke:white;opacity:.32" stroke-width=".6"/>
+ <circle id="tip" r="2.4"/>
+ </g></svg>
+ <div id="readout"><div id="value">68<small>%</small></div><div id="reset"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.7"/><path d="M8 4.1V8h3.4"/></svg><span id="time">2d 14h</span></div></div>
+</div>
+<div class="actions">
+<button id="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24"><path d="M20 5v6h-6M20 11a8.4 8.4 0 1 0-.8 5.2"/></svg></button>
+<button id="pin" aria-label="Always on top" title="Always on top" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m14 3 7 7-3 1-4 4-.5 4L5 10.5 9 10l4-4zM9.2 14.8 3 21"/></svg></button>
+<button id="gear" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24"><path d="m10 2-.6 2.5-2 .9-2.3-1.2-2.4 4.1L4.9 10v4l-2.2 1.7 2.4 4.1 2.3-1.2 2 .9L10 22h4l.6-2.5 2-.9 2.3 1.2 2.4-4.1-2.2-1.7v-4l2.2-1.7-2.4-4.1-2.3 1.2-2-.9L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg></button>
+</div>
+ <div id="pace" role="tooltip"><strong></strong><span></span><small></small></div>
+</div>
+<aside id="settings" hidden>
+<header>Settings<button id="done">Done</button></header>
+<div><label for="opacity">Glass opacity <output id="alpha">70%</output></label><input type="range" id="opacity" min="10" max="100" value="70"></div>
+<label for="interval">Refresh every<select id="interval"><option>1 min</option><option selected>5 min</option><option>10 min</option><option>15 min</option><option>30 min</option></select></label>
+<label for="exhausted">At 0%, check every<select id="exhausted"><option>5 min</option><option>10 min</option><option selected>15 min</option><option>30 min</option><option>60 min</option></select></label>
+<div>Notify at % remaining<div id="thresholds"><input aria-label="First alert" type="number" min="1" max="99" value="50"><input aria-label="Second alert" type="number" min="1" max="99" value="25"><input aria-label="Third alert" type="number" min="1" max="99" value="10"><input aria-label="Fourth alert" type="number" min="1" max="99" value="5"><span>+ 0%</span></div></div>
+
+<footer>Checks on launch and reset<button id="quit">Quit widget</button></footer>
+</aside>
+<button id="open" hidden>Reopen widget</button>
+</section>
+<nav id="controls" aria-label="Try example readings">
+ <button id="play" aria-pressed="false" aria-label="Play sample readings">
+ <svg viewBox="0 0 12 12" fill="currentColor"><path class="play" d="M2 1L11 6 2 11Z"/><path class="pause" d="M2 1h3v10H2zM7 1h3v10H7z"/></svg><span>Play</span></button>
+ <button data-p="68">68%</button><button data-p="50">50%</button><button data-p="25">25%</button><button data-p="10">10%</button><button data-p="5">5%</button><button data-p="0">0%</button><button data-p="0" data-short="true">Last hour</button>
+</nav>
+<output id="message" aria-live="polite">Sample data · Hover or tap the dial for pace. Play cycles through the alert levels.</output>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const main=document.querySelector('main');
+const palettes=[...document.querySelectorAll('.swatch')];
+const readings=[...document.querySelectorAll('[data-p]')];
+const alerts=[...document.querySelectorAll('#thresholds input')];
+let current=readings[4], playback, animation, pinnedTip=false;
+const say=message=>el('message').textContent=message;
+for(let i=0;i<8;i++) {
+ el('ticks').insertAdjacentHTML('beforeend','<path transform="rotate('+i*45+' 67 67)" d="M67 14v4"/>');
+}
+function pace(remaining,minutesLeft,windowMinutes) {
+ const fraction=Math.max(0,Math.min(1,minutesLeft/windowMinutes));
+ const points=Math.round(remaining-100*fraction);
+ const timePct=Math.round(100*fraction);
+ const title=remaining===0?'Limit reached':points===0?'On pace':
+  Math.abs(points)+(Math.abs(points)===1?' point':' points')+(points>0?' ahead of pace':' behind pace');
+ el('pace').querySelector('strong').textContent=title;
+ el('pace').querySelector('span').textContent=remaining+'% left · '+(timePct===0&&minutesLeft>0?'<1':timePct)+'% of week left';
+ el('pace').querySelector('small').textContent=remaining===0?'Checking every '+el('exhausted').value+' and at reset.':
+  points===0?'Right on the weekly average.':points>0?'Using less than an even pace.':'Using more than an even pace.';
+}
+function showTip(show){
+ el('tile').classList.toggle('show-pace',show);
+ el('dial').setAttribute('aria-expanded',String(show));
+}
+function dismiss(){pinnedTip=false;showTip(false)}
+el('dial').onpointerenter=e=>{if(e.pointerType==='mouse')showTip(true)};
+el('dial').onpointerleave=e=>{if(e.pointerType==='mouse')dismiss()};
+el('dial').onfocus=()=>{if(el('dial').matches(':focus-visible'))showTip(true)};
+el('dial').onblur=dismiss;
+el('dial').onclick=()=>{pinnedTip=!pinnedTip;showTip(pinnedTip)};
+el('dial').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el('dial').click()}};
+document.addEventListener('pointerdown',e=>{if(!el('dial').contains(e.target))dismiss()});
+
+function draw(btn){
+ current=btn;
+ const p=Number(btn.dataset.p);
+ const minutesLeft=btn.dataset.short?42:62*60;
+ const time=minutesLeft<60?minutesLeft+' min':Math.floor(minutesLeft/1440)+'d '+Math.floor(minutesLeft/60%24)+'h';
+ const level=p===0?'empty':p<=5?'crimson':p<=10?'ember':p<=25?'amber':'normal';
+ const previous=el('tile').dataset.level;
+ el('tile').classList.toggle('resting',level==='empty'&&['crimson','ember'].includes(previous));
+ el('tile').dataset.level=level;
+ document.querySelectorAll('.arc').forEach(arc=>arc.style.strokeDasharray=p+' 100');
+ const angle=p*Math.PI/50;
+ el('tip').setAttribute('cx',67+59*Math.cos(angle));
+ el('tip').setAttribute('cy',67+59*Math.sin(angle));
+ el('value').innerHTML=p?p+'<small>%</small>':time;
+ el('time').textContent=p?time:'Resets in';
+ el('dial').setAttribute('aria-label',p+'% remaining. Resets in '+time+'. Show weekly pace.');
+ readings.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+ pace(p,minutesLeft,7*24*60);
+}
+function describe(){
+ const p=Number(current.dataset.p);
+ if(!p) return 'Sample · Limit reached. Check every '+el('exhausted').value+' and at reset.';
+ const state=p<=5?'Crimson double beat':p<=10?'Red-orange pulse':p<=25?'Slow amber glow':'Steady glow';
+ return 'Sample · '+state+' · '+(alerts.some(x=>Number(x.value)===p)?'Notify at '+p+'% remaining.':'Hover or tap the dial for pace.');
+}
+function showSettings(open){
+ dismiss();
+ el('settings').hidden=!open;
+ el('desktop').classList.toggle('configuring',open);
+ el('gear').setAttribute('aria-expanded',String(open));
+ if(open){stop();el('done').focus({preventScroll:true})}
+}
+function visible(open){el('tile').hidden=!open;el('open').hidden=open;showSettings(false)}
+function stop(){
+ clearInterval(playback);playback=null;
+ el('play').setAttribute('aria-pressed','false');
+ el('play').querySelector('span').textContent='Play';
+ el('play').setAttribute('aria-label','Play sample readings');
+}
+function preview(btn){
+ visible(true);draw(btn);say(describe());
+}
+el('play').onclick=()=>{
+ if(playback){stop();return}
+ let i=0;
+ el('play').setAttribute('aria-pressed','true');
+ el('play').setAttribute('aria-label','Pause sample readings');
+ el('play').querySelector('span').textContent='Pause';
+ preview(readings[i]);
+ playback=setInterval(()=>{
+  if(++i===readings.length){stop();return}
+  preview(readings[i]);
+ },3200);
+};
+readings.forEach(btn=>btn.onclick=()=>{stop();preview(btn)});
+palettes.forEach(btn=>btn.onclick=()=>{
+ main.dataset.skin=btn.dataset.skin;
+ palettes.forEach(other=>other.setAttribute('aria-pressed',String(other===btn)));
+ if(el('tile').hidden)visible(true);
+ say(btn.textContent.trim()+' · '+(Number(current.dataset.p)>25?'Hover or tap the dial for pace.':'Choose 68% to see the everyday glow.'));
+});
+el('gear').onclick=()=>showSettings(el('settings').hidden);
+el('tile').oncontextmenu=e=>{e.preventDefault();showSettings(true)};
+el('done').onclick=()=>{showSettings(false);say(describe())};
+el('quit').onclick=()=>{visible(false);say('Widget closed in the preview.')};
+el('open').onclick=()=>{visible(true);say('Sample data · Check on launch, then every '+el(Number(current.dataset.p)?'interval':'exhausted').value+'.')};
+el('pin').onclick=()=>{
+ const pinned=el('pin').getAttribute('aria-pressed')!=='true';
+ el('pin').setAttribute('aria-pressed',String(pinned));
+ say('Preview · Always on top '+(pinned?'on':'off')+'.');
+};
+el('opacity').oninput=e=>{el('tile').style.setProperty('--opacity',e.target.value/100);el('alpha').value=e.target.value+'%'};
+el('interval').onchange=e=>say('Sample · Check at launch, then every '+e.target.value+' while active.');
+el('exhausted').onchange=e=>{draw(current);say('Sample · Check every '+e.target.value+' at 0% and at reset.')};
+alerts.forEach(x=>x.onchange=()=>{
+ x.value=Math.min(99,Math.max(1,Math.round(Number(x.value))));
+ say('Sample · Alert levels updated. Colors keep their original thresholds.');
+});
+el('refresh').onclick=()=>{
+ clearTimeout(animation);stop();
+ el('refresh').classList.add('spin');say('Refreshing sample…');
+ animation=setTimeout(()=>{
+  el('refresh').classList.remove('spin');draw(current);
+  say('Sample refreshed · No account request made.');
+ },675);
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){dismiss();showSettings(false);stop()}});
+draw(current);
+</script>
+</html>

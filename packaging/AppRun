@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+root=$(CDPATH="" cd -- "$(dirname -- "$0")" && pwd)
+export RG_ORIGINAL_LD="${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="$root/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export QT_PLUGIN_PATH="$root/usr/plugins"
+# Target X11 directly or through XWayland for reliable manual placement.
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-xcb}"
+unset QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
+exec "$root/usr/bin/rationgeist" "$@"

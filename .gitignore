@@ -1,0 +1,9 @@
+/.work/
+/build*/
+/dist/
+/CMakeUserPresets.json
+*.user
+*.AppImage
+*.AppDir
+*.log
+__pycache__/
