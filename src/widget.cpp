@@ -38,6 +38,11 @@ Widget::Widget(const QString &initialScreen) : prefs(loadPreferences(store)) {
     clock.setTimerType(Qt::PreciseTimer);
     connect(&clock, &QTimer::timeout, this, &Widget::tick);
     connect(&codex, &Codex::ready, this, &Widget::received);
+    connect(&updates, &Updates::changed, this, [this] { update(); });
+    connect(&updates, &Updates::preparingRestart, this, [this] {
+        savePosition();
+        savePreferences(store, prefs);
+    });
     motion.start();
     animation.setInterval(40);
     connect(&animation, &QTimer::timeout, this, [this] {
@@ -173,6 +178,8 @@ void Widget::tick() {
         animation.stop();
         return;
     }
+    if (!conserve)
+        updates.checkIfDue();
     const qint64 ms = QDateTime::currentMSecsSinceEpoch();
     const bool past = reading.valid() && reading.reset * 1000 <= ms;
     const bool warning = reading.left > 0 && reading.left <= 25 && !past;
@@ -215,6 +222,7 @@ void Widget::paintEvent(QPaintEvent *) {
     Frame f;
     auto left = reading.reset - now();
     f.error = !problem.isEmpty();
+    f.updateAvailable = !updates.available().isEmpty();
     f.left = reading.left;
     f.hover = hovered;
     f.time = reading.valid() ? countdown(left)
@@ -325,7 +333,7 @@ void Widget::togglePin() {
     savePreferences(store, prefs);
 }
 void Widget::settings() {
-    Settings dialog(prefs, status(), this);
+    Settings dialog(prefs, status(), updates, this);
     auto *s = qApp->screenAt(frameGeometry().center());
     if (!s)
         s = qApp->primaryScreen();
@@ -385,7 +393,8 @@ bool Widget::event(QEvent *e) {
             tip = prefs.pinned ? "Unpin" : "Always on top";
             break;
         case 2:
-            tip = "Settings";
+            tip = updates.available().isEmpty() ? "Settings"
+                                                : "Settings · " + updates.available() + " available";
             break;
         default:
             if (reading.valid())

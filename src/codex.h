@@ -4,6 +4,7 @@
 #include <QPointer>
 #include <QProcess>
 
+QProcessEnvironment hostEnvironment();
 QString locateCodex(const QString &overridePath);
 
 class Codex : public QObject {

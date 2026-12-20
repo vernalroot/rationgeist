@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/images/rationgeist.png" width="100%" alt="Rationgeist — Your Codex week, at a glance. The Nightshade dial shows 68% remaining and 2 days, 14 hours to reset.">
   <p><strong>Linux x86_64</strong> &nbsp; · &nbsp; Qt 6 &nbsp; · &nbsp; AppImage &nbsp; · &nbsp; MIT</p>
-  <p><a href="https://github.com/vernalroot/rationgeist/releases/latest"><strong>Download the latest release</strong></a> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="#the-dial">Controls</a> &nbsp; · &nbsp; <a href="docs/build.md">Build from source</a></p>
+  <p><a href="https://github.com/vernalroot/rationgeist/releases/latest"><strong>Download the latest release</strong></a> &nbsp; · &nbsp; <a href="#install">Install</a> &nbsp; · &nbsp; <a href="#the-dial">Controls</a> &nbsp; · &nbsp; <a href="#updates">Updates</a> &nbsp; · &nbsp; <a href="docs/build.md">Build from source</a></p>
 </div>
 
 Rationgeist is a small, translucent desktop widget for your **remaining weekly Codex allowance**. Put it on a spare monitor, hover to see how your week is going, and let the clock count down to reset.
@@ -36,8 +36,8 @@ You'll need a Linux desktop with X11 or XWayland and a [Codex CLI](https://devel
 | Hover over the number | See pace, the local reset time and when Codex was last checked. |
 | Click the circular arrow | Ask Codex for a fresh reading. An amber dot marks a failed check. |
 | Click the pushpin | Toggle always on top. |
-| Click the gear | Adjust the theme, glass opacity, refresh rates, alerts and login behavior. |
-| Right-click | Choose **Reset size** to return to the original dimensions, refresh, pin, open Settings or quit. |
+| Click the gear | Adjust the theme, glass opacity, refresh rates, alerts, startup and updates. |
+| Right-click | Restore the original dimensions with **Reset size**. You can also refresh, pin, open Settings or quit. |
 
 **Pace** compares the allowance left with the time left in the seven-day window. With 68% of the allowance and 37% of the week left, you're 31 percentage points ahead of an even pace. This measures your pace so far.
 
@@ -65,6 +65,16 @@ Turn off **Animate warnings** to keep the colors without motion.
 <p align="center"><img width="300" src="docs/images/warnings.gif" alt="An accelerated demonstration of the three warning intensities fading into a still countdown."></p>
 </details>
 
+## Updates
+
+A **mint dot on the gear** means a newer stable version is available. Open Settings to see the version, read the release notes, then choose **Update and restart** when you're ready. Your size, position, preferences and login setting carry over.
+
+Rationgeist checks GitHub once every 24 hours while you're active. You can turn off **Check GitHub daily for updates** or use **Check now** in Settings. The circular arrow on the dial refreshes your Codex allowance.
+
+The updater uses the system `curl` and keeps the same AppImage variant. It checks the download size and SHA-256 digest against GitHub's release metadata, then asks the downloaded AppImage for its version before replacing the running file. A [backup](docs/build.md#updating-and-removing) stays beside it. Source builds and locations the widget can't update offer a link to the release.
+
+**Coming from v0.2.0 or earlier?** Quit the widget and follow the [install steps](#install) once to get the updater.
+
 ## Timing and privacy
 
 Rationgeist checks on launch and every **5 minutes** while active. At zero it checks every **15 minutes** for an early reset. Both intervals are adjustable. The clock uses the exact reset timestamp returned by Codex. During the last hour it changes at each remaining-minute boundary without polling. At the reset it asks Codex to confirm the new window.
@@ -72,6 +82,8 @@ Rationgeist checks on launch and every **5 minutes** while active. At zero it ch
 On supported GNOME desktops, locking pauses checks. After ten minutes idle or in power saver, checks slow to at most once every 30 minutes. Rationgeist checks again when you return. These optimizations depend on desktop D-Bus services. Window placement and pinning depend on the window manager.
 
 The widget starts your local `codex app-server --stdio`, reads [account/rateLimits/read](https://developers.openai.com/codex/app-server/), then closes the connection. Codex handles authentication and contacts its service. Rationgeist sends no model prompts, runs no web server and collects no telemetry. It does not copy login credentials. Local settings include window preferences, alert thresholds, a hashed account identifier when available, the reset timestamp and alert history.
+
+Update checks contact the public GitHub Releases API without a GitHub login. GitHub receives a normal web request including your IP address and the Rationgeist user agent. The widget sends no Codex account details, usage readings or settings to GitHub. It stores the last check time and latest release tag locally. The AppImage downloads only when you request an update.
 
 ## Troubleshooting
 

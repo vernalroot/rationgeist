@@ -16,11 +16,11 @@ The last two commands use your current Codex CLI login. `--screen NAME` puts the
 
 ## AppImage and UI tests
 
-Run `packaging/check.sh` from a clean checkout with Docker available. The script builds in a Jammy container, runs the timing and usage tests, packages the release files under `dist/`, checks both embedded runtimes with QEMU, and exercises the bundled application on a disposable Xvfb display with Openbox and a private session bus.
+Run `packaging/check.sh` from a clean checkout with Docker available. The script builds in a Jammy container, runs the timing, usage, geometry and updater tests, packages the release files under `dist/`, checks both embedded runtimes with QEMU, and exercises the bundled application on a disposable Xvfb display with Openbox and a private session bus.
 
-The UI tests use [a fake CLI](../tests/codex). They cover sign-in errors, missing windows, refresh, a near-term reset, pinning, dragging, resizing from all four corners, using the scaled controls, resetting size, opening settings and recovering after a monitor is disconnected. Your login and desktop are not used. Keep the tests directory off your normal PATH.
+The UI tests use [a fake CLI](../tests/codex). They cover sign-in errors, missing windows, refresh, a near-term reset, pinning, dragging, resizing from all four corners, using the scaled controls, resetting size, opening settings and recovering after a monitor is disconnected. A second, offline container substitutes a [release fixture](../tests/release-fixture) for curl. It checks that incomplete or corrupt downloads, network errors and incorrect versions leave the installed file intact and that a restart honors the daily check interval. Your login and desktop are not used. Keep the tests directory off your normal PATH.
 
-Both AppImages carry the same application payload. The standard build uses the [type 2 runtime](https://github.com/AppImage/type2-runtime). The compatibility build uses the dynamically linked [AppImageKit 13 runtime](https://github.com/AppImage/AppImageKit/releases/tag/13) for older AppImageLauncher installations. Runtime downloads are checked against the hashes in [build.sh](../packaging/build.sh). If the upstream rolling release changes, review the new runtime and update the pin before building.
+Both AppImages carry the same executable. A marker inside the compatibility package tells the updater which release asset to choose even if the file is renamed. The standard build uses the [type 2 runtime](https://github.com/AppImage/type2-runtime). The compatibility build uses the dynamically linked [AppImageKit 13 runtime](https://github.com/AppImage/AppImageKit/releases/tag/13) for older AppImageLauncher installations. Runtime downloads are checked against the hashes in [build.sh](../packaging/build.sh). If the upstream rolling release changes, review the new runtime and update the pin before building.
 
 The AppImages bundle shared Qt libraries and selected supporting libraries. Their notices and license texts are included under `usr/share/licenses` in the AppDir. The host supplies graphics drivers, system services, fonts, and the Codex CLI.
 
@@ -40,12 +40,22 @@ ffmpeg -y -framerate 15 -i build/motion/%03d.png -filter_complex \
 
 ## Updating and removing
 
-To update, quit the running widget and run the installer from the new release. Settings are preserved. Installation enables **Start at login**, which you can turn off again in Settings.
+Starting with v0.3.0, open Settings and choose **Check now**. If a new version is available, **Update and restart** replaces a user-owned AppImage in a writable directory. The system needs `/usr/bin/curl`, CA certificates and a filesystem that supports atomic file exchange. Automatic checks wait while the desktop reports a lock, idle time or power saving. A failed check leaves the dial and Codex refresh schedule alone.
+
+The updater uses the latest stable GitHub release, its size and its SHA-256 digest. This trusts the GitHub repository and its publishers. It checks the new executable with `--version` before switching and restores the old file if the system refuses to execute the replacement. The previous version stays in a hidden file beside the AppImage. For a manual rollback, quit the widget and run the following commands for a default installation.
+
+```sh
+cd ~/.local/opt/rationgeist
+mv -- .Rationgeist.AppImage.previous Rationgeist.AppImage
+```
+
+For older versions, or to update manually, quit the widget and run the installer from the new release. Installation preserves preferences and enables **Start at login**, which you can turn off again in Settings.
 
 To remove the integrated installation, quit the widget and delete its files. The example uses default XDG locations.
 
 ```sh
 rm -f ~/.local/opt/rationgeist/Rationgeist.AppImage \
+      ~/.local/opt/rationgeist/.Rationgeist.AppImage.previous \
       ~/.local/share/applications/rationgeist.desktop \
       ~/.local/share/icons/hicolor/256x256/apps/rationgeist.png \
       ~/.config/autostart/rationgeist.desktop

@@ -2,6 +2,7 @@
 #include "codex.h"
 #include "desktop.h"
 #include "settings.h"
+#include "updates.h"
 #include <QElapsedTimer>
 #include <QTimer>
 
@@ -38,6 +39,7 @@ class Widget : public QWidget {
     QString status() const;
     QSettings store;
     Preferences prefs;
+    Updates updates{store};
     Desktop desktop;
     Codex codex;
     Reading reading;

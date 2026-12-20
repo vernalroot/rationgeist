@@ -202,6 +202,11 @@ void drawDial(QPainter &p, const Preferences &prefs, const Frame &f) {
         bool pin = i == 1 && prefs.pinned;
         button(p, i, pin ? t.top : t.ink, pin, f.hover == i, f.rotation);
     }
+    if (f.updateAvailable) {
+        p.setPen(QPen(t.glass, 1.25));
+        p.setBrush(QColor("#72ffe0"));
+        p.drawEllipse(QPointF(139, 152), 4., 4.);
+    }
     if (f.error) {
         p.setPen(QPen(t.glass, 1));
         p.setBrush(QColor("#ffb665"));

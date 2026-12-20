@@ -141,7 +141,10 @@ int main(int argc, char **argv) {
         }
     }
     Preferences prefs;
-    Settings settings(prefs, "Checked 9:41 AM · Weekly allowance", nullptr);
+    app.setApplicationVersion(RG_VERSION);
+    QSettings store;
+    Updates updates(store);
+    Settings settings(prefs, "Checked 9:41 AM · Weekly allowance", updates, nullptr);
     settings.show();
     app.processEvents();
     auto controls = canvas(settings.width() + 40, settings.height() + 40);

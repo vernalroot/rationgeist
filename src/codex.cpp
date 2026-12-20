@@ -32,6 +32,20 @@ QString locateCodex(const QString &overridePath) {
     return QStandardPaths::findExecutable("codex", dirs);
 }
 
+QProcessEnvironment hostEnvironment() {
+    auto env = QProcessEnvironment::systemEnvironment();
+    if (env.contains("RG_ORIGINAL_LD")) {
+        auto ld = env.value("RG_ORIGINAL_LD");
+        if (ld.isEmpty())
+            env.remove("LD_LIBRARY_PATH");
+        else
+            env.insert("LD_LIBRARY_PATH", ld);
+        for (auto key : {"RG_ORIGINAL_LD", "APPDIR", "APPIMAGE", "ARGV0", "OWD", "QT_PLUGIN_PATH"})
+            env.remove(key);
+    }
+    return env;
+}
+
 void Codex::fetch(const QString &overridePath) {
     if (busy())
         return;
@@ -43,17 +57,8 @@ void Codex::fetch(const QString &overridePath) {
     auto *child = new QProcess(this);
     process = child;
     initialized = false;
-    auto env = QProcessEnvironment::systemEnvironment();
+    auto env = hostEnvironment();
     env.insert("PATH", QFileInfo(path).absolutePath() + ":" + env.value("PATH"));
-    if (env.contains("RG_ORIGINAL_LD")) {
-        auto ld = env.value("RG_ORIGINAL_LD");
-        if (ld.isEmpty())
-            env.remove("LD_LIBRARY_PATH");
-        else
-            env.insert("LD_LIBRARY_PATH", ld);
-        for (auto key : {"RG_ORIGINAL_LD", "APPDIR", "APPIMAGE", "ARGV0", "OWD", "QT_PLUGIN_PATH"})
-            env.remove(key);
-    }
     child->setProcessEnvironment(env);
     child->setWorkingDirectory(QDir::homePath());
     child->setStandardErrorFile(QProcess::nullDevice());

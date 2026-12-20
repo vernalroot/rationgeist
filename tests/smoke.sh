@@ -8,6 +8,9 @@ export HOME="$(mktemp -d)"
 trap 'rm -rf "$HOME"' EXIT
 export XDG_RUNTIME_DIR="$HOME/run" XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
 mkdir -m700 "$XDG_RUNTIME_DIR"
+# Keep the offline UI test independent of GitHub.
+mkdir -p "$XDG_CONFIG_HOME/rationgeist"
+printf '[updates]\ndaily=false\n' > "$XDG_CONFIG_HOME/rationgeist/rationgeist.conf"
 export PATH="$PWD/tests:$PATH"
 app=${1:-build/Rationgeist.AppDir/AppRun}
 openbox >/dev/null 2>&1 &

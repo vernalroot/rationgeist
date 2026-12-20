@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QFileDialog>
 #include <QFrame>
 #include <QLabel>
@@ -12,6 +13,7 @@
 #include <QPushButton>
 #include <QSlider>
 #include <QSpinBox>
+#include <QUrl>
 #include <QVBoxLayout>
 
 Preferences loadPreferences(QSettings &s) {
@@ -45,7 +47,7 @@ void savePreferences(QSettings &s, const Preferences &p) {
     s.sync();
 }
 
-Settings::Settings(Preferences &p, const QString &status, QWidget *parent)
+Settings::Settings(Preferences &p, const QString &status, Updates &updates, QWidget *parent)
     : QDialog(parent, Qt::Dialog | Qt::FramelessWindowHint) {
     setAttribute(Qt::WA_TranslucentBackground);
     setWindowTitle("Rationgeist settings");
@@ -98,6 +100,10 @@ Settings::Settings(Preferences &p, const QString &status, QWidget *parent)
         QPushButton:hover,QComboBox:hover,QSpinBox:focus{border-color:%3;background:rgba(255,255,255,35);}
         QPushButton:default{color:%2;background:%3;padding:5px 12px;font-weight:600;}
         QComboBox{min-width:119px;}QComboBox::drop-down{border:none;width:24px;}QComboBox::down-arrow{image:url(:/down.png);width:12px;height:12px;}QComboBox QAbstractItemView{background:%2;selection-background-color:%3;selection-color:%2;}
+        #version{font-size:12px;color:%3;}
+        #release{font-size:12px;color:%3;background:transparent;border:none;padding:0;}
+        #release:hover{text-decoration:underline;}
+        QPushButton:disabled{color:%3;}
         #quit{color:#ffa5ac;}QCheckBox{spacing:8px;}QCheckBox::indicator{width:14px;height:14px;border:1px solid %3;border-radius:5px;}
         QCheckBox::indicator:checked{background:%3;image:url(:/check.png);border:1px solid %3;}
         QSlider::groove:horizontal{height:4px;border-radius:2px;background:rgba(255,255,255,55);}
@@ -184,6 +190,51 @@ Settings::Settings(Preferences &p, const QString &status, QWidget *parent)
             QMessageBox::warning(this, "Rationgeist", "Could not update the desktop launchers.");
         }
     });
+    auto *daily = toggle("Check GitHub daily for updates", updates.daily());
+    connect(daily, &QCheckBox::toggled, &updates, &Updates::setDaily);
+    auto *release = row();
+    auto *details = new QVBoxLayout;
+    details->setSpacing(2);
+    auto *version = new QLabel;
+    version->setObjectName("version");
+    version->setTextFormat(Qt::PlainText);
+    version->setWordWrap(true);
+    details->addWidget(version);
+    auto *notes = new QPushButton("Release notes ↗");
+    notes->setObjectName("release");
+    notes->setCursor(Qt::PointingHandCursor);
+    notes->setAutoDefault(false);
+    details->addWidget(notes, 0, Qt::AlignLeft);
+    release->addLayout(details, 1);
+    auto *action = new QPushButton;
+    action->setAutoDefault(false);
+    release->addWidget(action);
+    auto showUpdates = [this, &updates, version, action] {
+        const bool available = !updates.available().isEmpty();
+        const QString current = "v" + QCoreApplication::applicationVersion();
+        QString label = available ? current + " → " + updates.available() : current;
+        if (!updates.status().isEmpty())
+            label = updates.status() == "Up to date" ? current + " · Up to date" : updates.status();
+        version->setText(label);
+        action->setEnabled(!updates.busy());
+        action->setText(updates.busy()         ? "Please wait"
+                        : !available           ? "Check now"
+                        : updates.canInstall() ? "Update and restart"
+                                               : "View release");
+        adjustSize();
+    };
+    connect(&updates, &Updates::changed, this, showUpdates);
+    auto openRelease = [&updates] { QDesktopServices::openUrl(QUrl(updates.releaseUrl())); };
+    connect(notes, &QPushButton::clicked, this, openRelease);
+    connect(action, &QPushButton::clicked, this, [&updates, openRelease] {
+        if (updates.available().isEmpty())
+            updates.check();
+        else if (updates.canInstall())
+            updates.install();
+        else
+            openRelease();
+    });
+    showUpdates();
     auto *footer = row();
     auto *cli = new QPushButton("Choose Codex…");
     auto *reset = new QPushButton("Auto");

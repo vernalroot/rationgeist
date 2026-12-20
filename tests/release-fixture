@@ -1,0 +1,34 @@
+#!/usr/bin/python3
+"""Stand in for curl only inside the network-isolated update tests."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+home = Path.home()
+case = (home / "case").read_text().strip()
+# A harmless launch probe. It must only run in the wrong-version case.
+data = b'#!/bin/sh\necho Rationgeist 0.0.0\ntouch "$HOME/ran"\n'
+url = sys.argv[-1]
+with (home / "requests").open("a") as log:
+    print(url, file=log)
+
+if url == "https://api.github.com/repos/vernalroot/rationgeist/releases/latest":
+    asset = {
+        "name": "Rationgeist-x86_64.AppImage",
+        "size": len(data),
+        "digest": "sha256:" + hashlib.sha256(data).hexdigest(),
+        "state": "uploaded",
+    }
+    print(json.dumps({"tag_name": "v9.0.0", "draft": False, "prerelease": False, "assets": [asset]}))
+else:
+    assert url == "https://github.com/vernalroot/rationgeist/releases/download/v9.0.0/Rationgeist-x86_64.AppImage"
+    if case == "wrong-digest":
+        data = data.replace(b"0.0.0", b"0.0.1")
+    elif case == "truncated":
+        data = data[:-1]
+    elif case == "too-large":
+        data += b"1"
+    elif case == "offline":
+        sys.exit(22)
+    sys.stdout.buffer.write(data)

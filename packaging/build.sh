@@ -53,7 +53,12 @@ if [[ ! -s "$compat" ]]; then
     curl -fLSs --retry 3 https://github.com/AppImage/AppImageKit/releases/download/13/obsolete-runtime-x86_64 -o "$compat"
 fi
 echo "328e0d745c5c6817048c27bc3e8314871703f8f47ffa81a37cb06cd95a94b323  $compat" | sha256sum -c -
+# Identify the runtime independently of any user-chosen AppImage filename.
+touch "$dir/usr/bin/.compat"
+mksquashfs "$dir" build/compat.squashfs \
+    -noappend -all-root -no-progress -comp gzip -b 256K -processors "${JOBS:-4}"
+rm "$dir/usr/bin/.compat"
 artifact=Rationgeist-x86_64-compat.AppImage
-cat "$compat" build/filesystem.squashfs > "dist/$artifact"
+cat "$compat" build/compat.squashfs > "dist/$artifact"
 chmod +x "dist/$artifact"
 (cd dist && sha256sum "$artifact" > "$artifact.sha256")
