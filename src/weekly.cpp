@@ -51,21 +51,20 @@ qint64 nextMinuteMs(qint64 reset, qint64 nowMs) {
     return phase;
 }
 
+double weekPercentLeft(qint64 seconds) { return qBound(0., seconds / 604800. * 100., 100.); }
+
 QString pace(const Reading &r, qint64 now) {
     if (now >= r.reset)
         return "Reset due · waiting for Codex";
     if (r.left == 0)
         return "Weekly limit reached";
-    const double fraction = qBound(0., (r.reset - now) / 604800., 1.);
-    int delta = qRound(r.left - fraction * 100);
+    const int week = qRound(weekPercentLeft(r.reset - now));
+    // Compare the displayed percentages. Using more than the elapsed share is ahead.
+    const int delta = week - int(r.left);
     QString status = "On pace";
-    if (delta != 0) {
-        status = QString("%1 %2 %3 pace")
-                     .arg(qAbs(delta))
-                     .arg(qAbs(delta) == 1 ? "point" : "points", delta > 0 ? "ahead of" : "behind");
-    }
-    return status +
-           QString("\n%1% left · %2% of week left").arg(r.percent()).arg(qRound(fraction * 100));
+    if (delta != 0)
+        status = QString("%1% %2 pace").arg(qAbs(delta)).arg(delta > 0 ? "ahead of" : "behind");
+    return status + QString("\n%1% left · %2% of week left").arg(r.percent()).arg(week);
 }
 
 int cadence(const Preferences &p, bool empty, bool conserving) {

@@ -15,6 +15,31 @@ QPointF logicalPoint(QSize size, QPointF point) {
     return point * (double(original.width()) / size.width());
 }
 
+bool onDial(QSize size, QPointF point) {
+    const auto offset = logicalPoint(size, point) - center;
+    constexpr double radius = trackRadius + trackWidth / 2;
+    return QPointF::dotProduct(offset, offset) <= radius * radius;
+}
+
+QPoint tipPosition(QRect widget, QSize tip, QRect area) {
+    constexpr int gap = 12;
+    const int right = widget.right() + 1 + gap;
+    const int left = widget.left() - gap - tip.width();
+    const int middle = widget.top() + qRound(center.y() * widget.width() / original.width());
+    QPoint pos(right, middle - tip.height() / 2);
+    if (right + tip.width() > area.right() + 1) {
+        pos.setX(left);
+        if (left < area.left()) {
+            // On narrow displays try the space above or below the widget.
+            pos.setX(widget.center().x() - tip.width() / 2);
+            pos.setY(area.bottom() - widget.bottom() >= widget.top() - area.top()
+                         ? widget.bottom() + 1 + gap
+                         : widget.top() - gap - tip.height());
+        }
+    }
+    return fitPosition(pos, tip, area);
+}
+
 Qt::Edges cornerAt(QSize size, QPointF point) {
     // Leave the button row clear even at the smallest scale.
     const auto p = logicalPoint(size, point);

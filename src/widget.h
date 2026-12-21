@@ -4,6 +4,7 @@
 #include "settings.h"
 #include "updates.h"
 #include <QElapsedTimer>
+#include <QLabel>
 #include <QTimer>
 
 class Widget : public QWidget {
@@ -34,6 +35,7 @@ class Widget : public QWidget {
     void watchScreen(QScreen *screen);
     void setDialGeometry(QRect bounds);
     void updateCursor(QPoint pt);
+    void showPaceTip();
     void dragTo(QPoint global);
     int hit(QPoint pt) const;
     QString status() const;
@@ -43,6 +45,7 @@ class Widget : public QWidget {
     Desktop desktop;
     Codex codex;
     Reading reading;
+    QLabel paceTip{this, Qt::ToolTip | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus};
     QString problem, requestedPath;
     QTimer clock, watch, animation, moved, rearranged;
     QElapsedTimer motion, spin, fade;

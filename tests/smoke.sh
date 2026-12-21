@@ -82,14 +82,27 @@ drag 4 94 600 394 596,300 168x188
 drag 158 178 838 572 596,300 252x282
 xdotool windowactivate --sync "$id" key alt+F4
 wait "$pid"
-"$app" &
+USED=20 RESET_AT=$(($(date +%s)+508032)) "$app" &
 pid=$!
 id=$(findwin)
 sleep .5
 xdotool getwindowgeometry "$id" | grep '252x282'
 xdotool getwindowgeometry "$id" | grep '596,300'
+# Hover the scaled track, move through the center and leave via the pin button.
+xdotool mousemove --window "$id" 126 25
+tip=$(timeout 4 xdotool search --sync --onlyvisible --name '^Weekly pace$' | head -1)
+xdotool getwindowgeometry "$tip" | grep 'Position: 860,'
+xdotool mousemove --window "$id" 126 114
+sleep .2
+xdotool search --onlyvisible --name '^Weekly pace$' | grep -x "$tip"
+xdotool mousemove --window "$id" 126 241
+sleep .2
+if xdotool search --onlyvisible --name '^Weekly pace$'; then exit 1; fi
+xdotool mousemove --window "$id" 126 151
+timeout 4 xdotool search --sync --onlyvisible --name '^Weekly pace$'
 xdotool mousemove --window "$id" 125 124 click 3
 sleep .3
+if xdotool search --onlyvisible --name '^Weekly pace$'; then exit 1; fi
 xdotool key z
 sleep .4
 xdotool getwindowgeometry "$id" | grep '168x188'

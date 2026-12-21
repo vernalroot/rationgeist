@@ -27,19 +27,19 @@ You'll need a Linux desktop with X11 or XWayland and a [Codex CLI](https://devel
 
 <img src="docs/images/themes.png" alt="The same reading in four themes. Nightshade is violet and pink, Moonstone is silver, Absinthe is luminous green, and Glacier is cyan and mint.">
 
-**Nightshade** is the default. The ring drains as you use Codex. The smaller number tells you how long until the weekly reset.
+**Nightshade** is the default. The ring drains as you use Codex. The white dot marks your remaining allowance. The four-point star on the same track shows how much would be left at an even pace. The smaller number tells you how long until the weekly reset.
 
 | Gesture | What happens |
 | --- | --- |
 | Drag the dial | Move between monitors. If the saved display is missing, the widget opens on the primary display. |
 | Drag any corner diagonally | Scale the entire widget while keeping the ring round. The opposite corner stays put. |
-| Hover over the number | See pace, the local reset time and when Codex was last checked. |
+| Hover anywhere on or inside the ring | See pace, the local reset time and when Codex was last checked. |
 | Click the circular arrow | Ask Codex for a fresh reading. An amber dot marks a failed check. |
 | Click the pushpin | Toggle always on top. |
 | Click the gear | Adjust the theme, glass opacity, refresh rates, alerts, startup and updates. |
 | Right-click | Restore the original dimensions with **Reset size**. You can also refresh, pin, open Settings or quit. |
 
-**Pace** compares the allowance left with the time left in the seven-day window. With 68% of the allowance and 37% of the week left, you're 31 percentage points ahead of an even pace. This measures your pace so far.
+**Pace** tells you how quickly you're using your weekly allowance. With 80% of the allowance and 84% of the week left, you've used 20% in 16% of the week. That's **4% ahead of pace**, with the star on the dim part of the track. When the star sits on the illuminated part, you're using less than an even pace. When the two markers line up, you're on pace.
 
 ## When the week gets tight
 

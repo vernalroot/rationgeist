@@ -49,7 +49,7 @@ static void silk(QPainter &p, QRect rect, const Theme &t) {
     p.restore();
 }
 static void dial(QPainter &p, int x, int y, double scale, QString skin, double value = 68,
-                 QString time = "2d 14h") {
+                 int seconds = 62 * 3600) {
     p.save();
     p.translate(x, y);
     p.scale(scale, scale);
@@ -57,7 +57,8 @@ static void dial(QPainter &p, int x, int y, double scale, QString skin, double v
     preferences.theme = skin;
     Frame frame;
     frame.left = value;
-    frame.time = time;
+    frame.time = countdown(seconds);
+    frame.weekLeft = weekPercentLeft(seconds);
     frame.pulse = .92;
     drawDial(p, preferences, frame);
     p.restore();
@@ -116,7 +117,7 @@ int main(int argc, char **argv) {
         silk(p, {0, 0, 800, 211}, theme);
         for (int i = 0; i < 4; i++)
             dial(p, i * 200 + 19, 15, .96, theme.name, QList<int>{25, 10, 5, 0}[i],
-                 i == 3 ? "42 min" : "1d 3h");
+                 i == 3 ? 42 * 60 : 27 * 3600);
     }
     warnings.save("docs/images/thresholds.png");
     if (app.arguments().contains("--motion")) {
@@ -132,6 +133,7 @@ int main(int argc, char **argv) {
             Frame view;
             view.left = level;
             view.time = "42 min";
+            view.weekLeft = weekPercentLeft(42 * 60);
             view.pulse = pulseAt(level, ms);
             if (!level)
                 view.fading = qMax(0., 1. - (ms - 9900) / 1150.);

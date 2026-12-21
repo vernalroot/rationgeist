@@ -15,12 +15,27 @@ Widget::Widget(const QString &initialScreen) : prefs(loadPreferences(store)) {
                    (prefs.pinned ? Qt::WindowStaysOnTopHint : Qt::Widget));
     setAttribute(Qt::WA_TranslucentBackground);
     setAttribute(Qt::WA_ShowWithoutActivating);
+    setAttribute(Qt::WA_AlwaysShowToolTips);
     setWindowTitle("Rationgeist");
     setAccessibleName("Weekly Codex allowance");
     setMouseTracking(true);
     setStyleSheet(
         "QToolTip, QMenu{background:#180f27;color:#f4e8ff;border:1px solid "
         "#9472b6;padding:7px;}QMenu::item{padding:6px 11px;}QMenu::item:selected{background:#5b376c;}");
+    paceTip.setAttribute(Qt::WA_ShowWithoutActivating);
+    paceTip.setAttribute(Qt::WA_TranslucentBackground);
+    // Keep stylesheet painting enabled on the translucent top-level label.
+    paceTip.setAttribute(Qt::WA_NoSystemBackground, false);
+    paceTip.setTextFormat(Qt::RichText);
+    paceTip.setWindowTitle("Weekly pace");
+    auto font = QToolTip::font();
+    if (font.pointSizeF() > 0)
+        font.setPointSizeF(font.pointSizeF() * 1.25);
+    else
+        font.setPixelSize(qRound(font.pixelSize() * 1.25));
+    paceTip.setFont(font);
+    paceTip.setStyleSheet("QLabel{background:#180f27;color:#f4e8ff;border:1px solid #9472b6;"
+                          "border-radius:10px;padding:14px;}");
     restorePosition(initialScreen);
     moved.setSingleShot(true);
     connect(&moved, &QTimer::timeout, this, &Widget::savePosition);
@@ -112,6 +127,7 @@ void Widget::savePosition() {
 }
 void Widget::moveEvent(QMoveEvent *e) {
     QWidget::moveEvent(e);
+    paceTip.hide();
     moved.start(300);
 }
 void Widget::reveal() {
@@ -134,6 +150,8 @@ void Widget::refresh() {
         // Keep the countdown running even if the quota request is slow.
         clock.start(int(nextMinuteMs(reading.reset, QDateTime::currentMSecsSinceEpoch())));
     }
+    if (paceTip.isVisible())
+        showPaceTip();
     update();
 }
 void Widget::received(Reading r, const QString &failure) {
@@ -174,6 +192,7 @@ void Widget::received(Reading r, const QString &failure) {
 }
 void Widget::tick() {
     if (desktop.locked) {
+        paceTip.hide();
         clock.stop();
         animation.stop();
         return;
@@ -202,6 +221,8 @@ void Widget::tick() {
     if (!codex.busy())
         delay = qMin(delay, due * 1000 - ms);
     clock.start(int(qBound(1LL, delay, 60000LL)));
+    if (paceTip.isVisible())
+        showPaceTip();
     update();
 }
 QString Widget::status() const {
@@ -224,6 +245,8 @@ void Widget::paintEvent(QPaintEvent *) {
     f.error = !problem.isEmpty();
     f.updateAvailable = !updates.available().isEmpty();
     f.left = reading.left;
+    if (reading.valid() && left > 0)
+        f.weekLeft = weekPercentLeft(left);
     f.hover = hovered;
     f.time = reading.valid() ? countdown(left)
                              : (codex.busy() ? QString("Checking") : QString("See settings"));
@@ -249,6 +272,7 @@ int Widget::hit(QPoint pt) const {
     return -1;
 }
 void Widget::mousePressEvent(QMouseEvent *e) {
+    paceTip.hide();
     if (e->button() != Qt::LeftButton)
         return;
     resizeCorner = DialGeometry::cornerAt(size(), e->pos());
@@ -274,6 +298,8 @@ void Widget::mouseMoveEvent(QMouseEvent *e) {
     updateCursor(e->pos());
 }
 void Widget::updateCursor(QPoint pt) {
+    if (!DialGeometry::onDial(size(), pt))
+        paceTip.hide();
     const auto edges = DialGeometry::cornerAt(size(), pt);
     const int h = edges ? -1 : hit(pt);
     Qt::CursorShape shape = h >= 0 ? Qt::PointingHandCursor : Qt::ArrowCursor;
@@ -291,6 +317,7 @@ void Widget::updateCursor(QPoint pt) {
     }
 }
 void Widget::leaveEvent(QEvent *) {
+    paceTip.hide();
     if (dragging)
         return;
     hovered = -1;
@@ -379,11 +406,36 @@ void Widget::contextMenuEvent(QContextMenuEvent *e) {
     else if (picked == exit)
         qApp->quit();
 }
+void Widget::showPaceTip() {
+    QStringList lines;
+    if (reading.valid()) {
+        lines = pace(reading, now()).toHtmlEscaped().split('\n');
+        lines.first() = "<b>" + lines.first() + "</b>";
+        lines << "Resets " +
+                     QDateTime::fromSecsSinceEpoch(reading.reset).toString("ddd, MMM d · h:mm AP");
+    }
+    lines << status().toHtmlEscaped();
+    paceTip.setText("<p style=\"line-height:120%\">" + lines.join("<br>") + "</p>");
+    const auto area = screen()->availableGeometry();
+    paceTip.setWordWrap(false);
+    // Wrap long status messages before Qt can clip a top-level window to the screen.
+    QSize tipSize = paceTip.sizeHint();
+    const int maxWidth = qMin(area.width(), 32 * paceTip.fontMetrics().height());
+    if (tipSize.width() > maxWidth) {
+        paceTip.setWordWrap(true);
+        tipSize = QSize(maxWidth, paceTip.heightForWidth(maxWidth));
+    }
+    paceTip.setGeometry(QRect(DialGeometry::tipPosition(geometry(), tipSize, area), tipSize));
+    paceTip.show();
+}
+
 bool Widget::event(QEvent *e) {
+    if (e->type() == QEvent::Hide)
+        paceTip.hide();
     if (e->type() == QEvent::ToolTip) {
         auto *h = static_cast<QHelpEvent *>(e);
         QString tip;
-        if (DialGeometry::cornerAt(size(), h->pos()))
+        if (dragging || desktop.locked || DialGeometry::cornerAt(size(), h->pos()))
             return true;
         switch (hit(h->pos())) {
         case 0:
@@ -397,16 +449,11 @@ bool Widget::event(QEvent *e) {
                                                 : "Settings · " + updates.available() + " available";
             break;
         default:
-            if (reading.valid())
-                tip = pace(reading, now()) + "\nResets " +
-                      QDateTime::fromSecsSinceEpoch(reading.reset).toString("ddd, MMM d · h:mm AP") +
-                      "\n";
-            tip += status();
+            if (DialGeometry::onDial(size(), h->pos()))
+                showPaceTip();
+            return true;
         }
-        if (!dragging)
-            QToolTip::showText(h->globalPos(),
-                               tip.toHtmlEscaped().replace("\n", "<br>").prepend("<qt>") + "</qt>",
-                               this);
+        QToolTip::showText(h->globalPos(), tip, this);
         return true;
     }
     return QWidget::event(e);

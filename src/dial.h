@@ -11,6 +11,7 @@ Theme themeFor(const QString &name);
 
 struct Frame {
     double left = -1;
+    double weekLeft = -1;
     QString time;
     bool error = false;
     int hover = -1;

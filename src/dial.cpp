@@ -1,4 +1,5 @@
 #include "dial.h"
+#include "geometry.h"
 #include <QPainterPath>
 #include <cmath>
 
@@ -72,6 +73,30 @@ static void button(QPainter &p, int i, const QColor &ink, bool pin, bool hover, 
     p.restore();
 }
 
+static QPointF onTrack(double percent) {
+    const double angle = percent * .02 * M_PI;
+    return DialGeometry::trackRadius * QPointF(std::sin(angle), -std::cos(angle));
+}
+
+static void paceStar(QPainter &p, double percent) {
+    p.save();
+    p.translate(onTrack(percent));
+    QPainterPath star;
+    star.moveTo(0, -4.35);
+    star.cubicTo(.55, -1.37, 1.27, -.5, 3.78, 0);
+    star.cubicTo(1.27, .5, .55, 1.37, 0, 4.35);
+    star.cubicTo(-.55, 1.37, -1.27, .5, -3.78, 0);
+    star.cubicTo(-1.27, -.5, -.55, -1.37, 0, -4.35);
+    star.closeSubpath();
+    // The same marker must read against both the dim track and the bright arc.
+    p.setBrush(Qt::white);
+    p.setPen(QPen(QColor(18, 10, 32, 170), 1.35, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.drawPath(star);
+    p.setPen(QPen(Qt::white, .32, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.drawPath(star);
+    p.restore();
+}
+
 static QFont face(int px) {
     QFont f("DejaVu Sans");
     f.setPixelSize(px);
@@ -127,13 +152,14 @@ void drawDial(QPainter &p, const Preferences &prefs, const Frame &f) {
         p.drawRoundedRect(glass.adjusted(i, i, -i, -i), 31 - i, 31 - i);
     }
     p.save();
-    p.translate(84, 76);
-    auto ring = [&](QBrush brush, double width, double radius = 59., double percent = 100.) {
+    p.translate(DialGeometry::center);
+    auto ring = [&](QBrush brush, double width, double radius = DialGeometry::trackRadius,
+                    double percent = 100.) {
         p.setPen(QPen(brush, width, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         p.drawArc(QRectF(-radius, -radius, 2 * radius, 2 * radius), 90 * 16,
                   -qRound(360 * 16 * percent / 100));
     };
-    ring(alpha(danger ? t.middle : t.rim, empty ? .12 : .215), 7);
+    ring(alpha(danger ? t.middle : t.rim, empty ? .12 : .215), DialGeometry::trackWidth);
     if (alert || f.fading > 0) {
         const double intensity = empty ? .44 * f.fading
                                        : (critical ? .53
@@ -156,17 +182,17 @@ void drawDial(QPainter &p, const Preferences &prefs, const Frame &f) {
         const double bloom = alert ? .52 + f.pulse * .52 : .76;
         for (int i = 0; i < 7; i++) {
             p.setOpacity(.17 * bloom * (1. - i / 8.));
-            ring(color, 9 + 2 * i, 59, f.left);
+            ring(color, 9 + 2 * i, DialGeometry::trackRadius, f.left);
         }
         p.setOpacity(1);
-        ring(color, 7, 59, f.left);
+        ring(color, DialGeometry::trackWidth, DialGeometry::trackRadius, f.left);
         ring(alpha(Qt::white, .61), .85, 61.55, f.left);
         ring(alpha(Qt::white, .30), .65, 56.5, f.left);
-        const double theta = f.left * .02 * M_PI;
-        QPointF tip(59 * std::sin(theta), -59 * std::cos(theta));
         p.setPen(Qt::NoPen);
         p.setBrush(alpha(Qt::white, .84));
-        p.drawEllipse(tip, 2.3, 2.3);
+        p.drawEllipse(onTrack(f.left), 2.3, 2.3);
+        if (f.weekLeft >= 0)
+            paceStar(p, f.weekLeft);
     }
     p.setPen(empty ? QColor("#d2d6df") : Qt::white);
     if (f.left > 0) {

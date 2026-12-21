@@ -99,10 +99,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,#dial:focus-visibl
 #refresh.spin svg{animation:turn .65s ease-in-out}
 @keyframes turn{to{transform:rotate(360deg)}}
 #settings,#pace,#open{background:color-mix(in srgb,var(--iron) 92%,transparent);backdrop-filter:blur(16px);box-shadow:0 10px 28px #0008,inset 0 0 0 1px color-mix(in srgb,var(--tint) 29%,transparent)}
-#pace{display:none;position:absolute;left:calc(100% + 12px);top:34px;width:202px;padding:13px 14px;border-radius:15px;z-index:2;font-size:12px;text-align:left;line-height:1.5;pointer-events:none;font-variant-numeric:tabular-nums}
-#pace strong{color:white;font-size:13px;font-weight:600}
+#pace{display:none;position:absolute;left:calc(100% + 12px);top:24px;width:258px;padding:16px 17px;border-radius:15px;z-index:2;font-size:15px;text-align:left;line-height:1.5;pointer-events:none;font-variant-numeric:tabular-nums}
+#pace strong{color:white;font-size:16px;font-weight:600}
 #pace span{display:block;margin-top:3px}
-#pace small{display:block;font-size:11px;opacity:.78;margin-top:5px}
+#pace small{display:block;font-size:14px;opacity:.78;margin-top:5px}
 #desktop:not(.configuring) #tile.show-pace #pace{display:block}
 #settings{width:263px;max-width:100%;padding:16px;display:grid;gap:11px;border-radius:21px;font-size:13px}
 #settings header,#settings label,#settings footer{display:flex;align-items:center;justify-content:space-between}
@@ -132,9 +132,11 @@ input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--low)}
 #play .pause,#play[aria-pressed=true] .play{display:none}
 #play[aria-pressed=true] .pause{display:block}
 #message{display:block;min-height:22px;line-height:18px;margin-top:8px;text-align:center;font-size:12px;color:var(--muted-foreground,#5d7086)}
-@container(max-width:625px){
- #pace{left:50%;top:-68px;transform:translateX(-50%);width:252px;line-height:1.25;text-align:center;padding:9px 12px}
+@container(max-width:725px){
+ #pace{left:50%;top:auto;bottom:calc(100% + 8px);transform:translateX(-50%);line-height:1.25;text-align:center;padding:9px 12px}
  #pace small{display:none}
+}
+@container(max-width:625px){
  #controls button{padding:6px 8px}
  #message{min-height:38px}
 }
@@ -198,6 +200,8 @@ input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--low)}
  <circle class="arc" cx="67" cy="67" r="61.6" pathLength="100" style="stroke:white;opacity:.68" stroke-width=".7"/>
  <circle class="arc" cx="67" cy="67" r="56.6" pathLength="100" style="stroke:white;opacity:.32" stroke-width=".6"/>
  <circle id="tip" r="2.4"/>
+ <path id="paceStar" fill="white" stroke="#120a20aa" stroke-width="1.1" stroke-linejoin="round" paint-order="stroke fill"
+  d="M0 -4.35C.55 -1.37 1.27 -.5 3.78 0C1.27 .5 .55 1.37 0 4.35C-.55 1.37 -1.27 .5 -3.78 0C-1.27 -.5 -.55 -1.37 0 -4.35Z"/>
  </g></svg>
  <div id="readout"><div id="value">68<small>%</small></div><div id="reset"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.7"/><path d="M8 4.1V8h3.4"/></svg><span id="time">2d 14h</span></div></div>
 </div>
@@ -239,14 +243,16 @@ for(let i=0;i<8;i++) {
 }
 function pace(remaining,minutesLeft,windowMinutes) {
  const fraction=Math.max(0,Math.min(1,minutesLeft/windowMinutes));
- const points=Math.round(remaining-100*fraction);
  const timePct=Math.round(100*fraction);
- const title=remaining===0?'Limit reached':points===0?'On pace':
-  Math.abs(points)+(Math.abs(points)===1?' point':' points')+(points>0?' ahead of pace':' behind pace');
+ const delta=timePct-remaining;
+ const angle=2*Math.PI*fraction;
+ el('paceStar').setAttribute('transform','translate('+(67+59*Math.cos(angle))+' '+(67+59*Math.sin(angle))+') rotate(90)');
+ const title=remaining===0?'Limit reached':delta===0?'On pace':
+  Math.abs(delta)+(delta>0?'% ahead of pace':'% behind pace');
  el('pace').querySelector('strong').textContent=title;
  el('pace').querySelector('span').textContent=remaining+'% left · '+(timePct===0&&minutesLeft>0?'<1':timePct)+'% of week left';
  el('pace').querySelector('small').textContent=remaining===0?'Checking every '+el('exhausted').value+' and at reset.':
-  points===0?'Right on the weekly average.':points>0?'Using less than an even pace.':'Using more than an even pace.';
+  delta===0?'Right on the weekly average.':delta>0?'Using more than an even pace.':'Using less than an even pace.';
 }
 function showTip(show){
  el('tile').classList.toggle('show-pace',show);

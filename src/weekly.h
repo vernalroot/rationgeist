@@ -26,6 +26,7 @@ struct Preferences {
 
 Reading parseWeekly(const QJsonObject &result);
 QString countdown(qint64 seconds);
+double weekPercentLeft(qint64 seconds);
 QString pace(const Reading &r, qint64 now);
 int cadence(const Preferences &p, bool empty, bool conserving);
 qint64 nextMinuteMs(qint64 reset, qint64 nowMs);
