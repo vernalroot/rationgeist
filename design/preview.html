@@ -36,7 +36,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,#dial:focus-visibl
 .swatch:hover:after{box-shadow:inset 0 0 0 1px var(--tint)}
 .swatch[aria-pressed=true]:after{box-shadow:inset 0 0 0 2px var(--beam)}
 .swatch[aria-pressed=true] .name:before{content:"";display:block;transform:translateY(-1px) rotate(45deg);width:4px;height:8px;border:solid var(--beam);border-width:0 1.8px 1.8px 0}
-#desktop{position:relative;isolation:isolate;border-radius:var(--radius,18px);overflow:hidden;height:352px;padding:16px;
+#desktop{position:relative;isolation:isolate;border-radius:var(--radius,18px);overflow:hidden;min-height:352px;padding:16px;
  display:flex;justify-content:center;align-items:center;gap:19px;color:var(--ink);
  background:radial-gradient(ellipse at 52% 15%,var(--face),transparent 61%),radial-gradient(ellipse at 80% 90%,var(--face),transparent 60%),var(--iron)}
 #wall{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
@@ -214,6 +214,7 @@ input[type=range]{width:100%;margin:5px 0 0;accent-color:var(--low)}
 </div>
 <aside id="settings" hidden>
 <header>Settings<button id="done">Done</button></header>
+<label for="notches">Dial notches<select id="notches"><option>7</option><option>8</option><option>10</option></select></label>
 <div><label for="opacity">Glass opacity <output id="alpha">70%</output></label><input type="range" id="opacity" min="10" max="100" value="70"></div>
 <label for="interval">Refresh every<select id="interval"><option>1 min</option><option selected>5 min</option><option>10 min</option><option>15 min</option><option>30 min</option></select></label>
 <label for="exhausted">At 0%, check every<select id="exhausted"><option>5 min</option><option>10 min</option><option selected>15 min</option><option>30 min</option><option>60 min</option></select></label>
@@ -238,9 +239,15 @@ const readings=[...document.querySelectorAll('[data-p]')];
 const alerts=[...document.querySelectorAll('#thresholds input')];
 let current=readings[4], playback, animation, pinnedTip=false;
 const say=message=>el('message').textContent=message;
-for(let i=0;i<8;i++) {
- el('ticks').insertAdjacentHTML('beforeend','<path transform="rotate('+i*45+' 67 67)" d="M67 14v4"/>');
+function drawNotches() {
+ const count=Number(el('notches').value);
+ const ticks=el('ticks');
+ ticks.replaceChildren();
+ for(let i=0;i<count;i++)
+  ticks.insertAdjacentHTML('beforeend','<path transform="rotate('+i*360/count+' 67 67)" d="M67 14v4"/>');
 }
+el('notches').onchange=drawNotches;
+drawNotches();
 function pace(remaining,minutesLeft,windowMinutes) {
  const fraction=Math.max(0,Math.min(1,minutesLeft/windowMinutes));
  const timePct=Math.round(100*fraction);

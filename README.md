@@ -29,6 +29,8 @@ You'll need a Linux desktop with X11 or XWayland and a [Codex CLI](https://devel
 
 **Nightshade** is the default. The ring drains as you use Codex. The white dot marks your remaining allowance. The four-point star on the same track shows how much would be left at an even pace. The smaller number tells you how long until the weekly reset.
 
+**Dial notches** start at 12 o'clock. The default **7** divides the week into one-day segments. In **Settings → Dial notches**, choose **8** for 12.5% segments or **10** for 10% segments. The dial updates immediately and remembers your choice.
+
 | Gesture | What happens |
 | --- | --- |
 | Drag the dial | Move between monitors. If the saved display is missing, the widget opens on the primary display. |
@@ -36,7 +38,7 @@ You'll need a Linux desktop with X11 or XWayland and a [Codex CLI](https://devel
 | Hover anywhere on or inside the ring | See pace, the local reset time and when Codex was last checked. |
 | Click the circular arrow | Ask Codex for a fresh reading. An amber dot marks a failed check. |
 | Click the pushpin | Toggle always on top. |
-| Click the gear | Adjust the theme, glass opacity, refresh rates, alerts, startup and updates. |
+| Click the gear | Adjust the theme, dial notches, glass opacity, refresh rates, alerts, startup and updates. |
 | Right-click | Restore the original dimensions with **Reset size**. You can also refresh, pin, open Settings or quit. |
 
 **Pace** tells you how quickly you're using your weekly allowance. With 80% of the allowance and 84% of the week left, you've used 20% in 16% of the week. That's **4% ahead of pace**, with the star on the dim part of the track. When the star sits on the illuminated part, you're using less than an even pace. When the two markers line up, you're on pace.

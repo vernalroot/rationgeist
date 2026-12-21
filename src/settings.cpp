@@ -16,9 +16,14 @@
 #include <QUrl>
 #include <QVBoxLayout>
 
+static const QList<int> notchCounts{7, 8, 10};
+
 Preferences loadPreferences(QSettings &s) {
     Preferences p;
     p.theme = themeFor(s.value("theme", p.theme).toString()).name;
+    const int count = s.value("dialNotches").toInt();
+    if (notchCounts.contains(count))
+        p.dialNotches = count;
     auto read = [&](QString key, int def, int low, int high) {
         return qBound(low, s.value(key, def).toInt(), high);
     };
@@ -35,6 +40,7 @@ Preferences loadPreferences(QSettings &s) {
 }
 void savePreferences(QSettings &s, const Preferences &p) {
     s.setValue("theme", p.theme);
+    s.setValue("dialNotches", p.dialNotches);
     s.setValue("opacity", p.opacity);
     s.setValue("active", p.active);
     s.setValue("exhausted", p.exhausted);
@@ -116,6 +122,19 @@ Settings::Settings(Preferences &p, const QString &status, Updates &updates, QWid
     connect(skins, &QComboBox::currentTextChanged, this, [this, &p, restyle](const QString &name) {
         p.theme = name;
         restyle();
+        emit edited();
+    });
+    auto *notches = row();
+    auto *count = new QComboBox;
+    count->setAccessibleName("Dial notches");
+    count->setToolTip("Seven notches divide the week into days.");
+    for (int n : notchCounts)
+        count->addItem(QString::number(n), n);
+    count->setCurrentIndex(count->findData(p.dialNotches));
+    notches->addWidget(new QLabel("Dial notches"), 1);
+    notches->addWidget(count);
+    connect(count, &QComboBox::currentIndexChanged, this, [this, &p, count] {
+        p.dialNotches = count->currentData().toInt();
         emit edited();
     });
     auto *opacity = row();

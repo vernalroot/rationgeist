@@ -23,10 +23,12 @@ test "$(wc -l <"$HOME/requests")" = 1
 xdotool mousemove --window "$id" 129 161 click 1
 sid=$(timeout 4 xdotool search --sync --onlyvisible --name '^Rationgeist settings$' | head -1)
 sleep .5
+# The update button sits just above the footer, below the preferences.
+height=$(xdotool getwindowgeometry --shell "$sid" | sed -n 's/^HEIGHT=//p')
 requests=1
 for c in wrong-digest truncated too-large offline wrong-version; do
   echo "$c" >"$HOME/case"
-  xdotool mousemove --window "$sid" 261 408 click 1
+  xdotool mousemove --window "$sid" 261 "$((height - 71))" click 1
   sleep .9
   requests=$((requests+2))
   test "$(wc -l < "$HOME/requests")" -eq "$requests"

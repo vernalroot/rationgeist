@@ -14,6 +14,7 @@ struct Reading {
 
 struct Preferences {
     QString theme = "Nightshade";
+    int dialNotches = 7;
     int opacity = 70;
     int active = 5;
     int exhausted = 15;

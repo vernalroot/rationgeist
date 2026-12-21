@@ -169,11 +169,13 @@ void drawDial(QPainter &p, const Preferences &prefs, const Frame &f) {
         for (int i = 0; i < 10; i++)
             ring(alpha(empty ? QColor("#ff0035") : t.middle, intensity * .11), 9 + 2 * i);
     }
+    p.save();
     p.setPen(QPen(alpha(t.ink, empty ? .42 : .88), .94, Qt::SolidLine, Qt::RoundCap));
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < prefs.dialNotches; i++) {
         p.drawLine(QPointF(0, -53), QPointF(0, -49));
-        p.rotate(45);
+        p.rotate(360.0 / prefs.dialNotches);
     }
+    p.restore();
     if (f.left > 0) {
         QLinearGradient color(0, -59, 0, 59);
         color.setColorAt(0, t.top);

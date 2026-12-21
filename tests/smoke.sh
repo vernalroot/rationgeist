@@ -10,7 +10,8 @@ export XDG_RUNTIME_DIR="$HOME/run" XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME=
 mkdir -m700 "$XDG_RUNTIME_DIR"
 # Keep the offline UI test independent of GitHub.
 mkdir -p "$XDG_CONFIG_HOME/rationgeist"
-printf '[updates]\ndaily=false\n' > "$XDG_CONFIG_HOME/rationgeist/rationgeist.conf"
+config="$XDG_CONFIG_HOME/rationgeist/rationgeist.conf"
+printf '[updates]\ndaily=false\n' > "$config"
 export PATH="$PWD/tests:$PATH"
 app=${1:-build/Rationgeist.AppDir/AppRun}
 openbox >/dev/null 2>&1 &
@@ -46,6 +47,7 @@ sid=$(timeout 4 xdotool search --sync --onlyvisible --name '^Rationgeist setting
 xdotool getwindowgeometry "$sid"
 xdotool key Escape
 sleep .4
+grep -x 'dialNotches=7' "$config"
 test "$(wc -l < "$HOME/calls")" = 1
 sleep 3
 test "$(wc -l < "$HOME/calls")" = 2
@@ -54,6 +56,8 @@ sleep .6
 test "$(wc -l < "$HOME/calls")" = 3
 xdotool windowactivate --sync "$id" key alt+F4
 wait "$pid"
+# A saved count outside the supported choices should reopen at seven.
+sed -i 's/^dialNotches=7$/dialNotches=9/' "$config"
 "$app" &
 pid=$!
 id=$(findwin)
@@ -69,12 +73,18 @@ drag() {
     grep -q "Position: $5 " <<< "$geometry"
     grep -q "Geometry: $6$" <<< "$geometry"
 }
+next_notch_count() {
+    local sid
+    xdotool mousemove --window "$id" 194 242 click 1
+    sid=$(timeout 4 xdotool search --sync --onlyvisible --name '^Rationgeist settings$' | head -1)
+    xdotool mousemove --window "$sid" 246 148 click 1
+    xdotool key Down Return Escape
+    sleep .3
+    grep -x "dialNotches=$1" "$config"
+}
 # All four corners, opposite corner fixed. Dragging a side only moves.
 drag 158 178 638 572 396,300 252x282
-xdotool mousemove --window "$id" 194 242 click 1
-timeout 4 xdotool search --sync --onlyvisible --name '^Rationgeist settings$'
-xdotool key Escape
-sleep .3
+next_notch_count 8
 drag 10 10 490 404 480,394 168x188
 drag 158 10 722 310 480,300 252x282
 drag 10 272 574 478 564,300 168x188
@@ -88,6 +98,8 @@ id=$(findwin)
 sleep .5
 xdotool getwindowgeometry "$id" | grep '252x282'
 xdotool getwindowgeometry "$id" | grep '596,300'
+# Restoring eight after restart makes ten the next choice.
+next_notch_count 10
 # Hover the scaled track, move through the center and leave via the pin button.
 xdotool mousemove --window "$id" 126 25
 tip=$(timeout 4 xdotool search --sync --onlyvisible --name '^Weekly pace$' | head -1)
@@ -108,8 +120,7 @@ sleep .4
 xdotool getwindowgeometry "$id" | grep '168x188'
 xdotool windowactivate --sync "$id" key alt+F4
 wait "$pid"
-sed -i -e 's/^monitor=.*/monitor=unplugged/' -e 's/^dialWidth=.*/dialWidth=3000/' \
-    "$XDG_CONFIG_HOME/rationgeist/rationgeist.conf"
+sed -i -e 's/^monitor=.*/monitor=unplugged/' -e 's/^dialWidth=.*/dialWidth=3000/' "$config"
 "$app" &
 pid=$!
 id=$(findwin)
